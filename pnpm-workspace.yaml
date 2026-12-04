@@ -1,0 +1,7 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Autorise esbuild (utilisé par tsx, Vite et drizzle-kit) à installer son binaire natif.
+onlyBuiltDependencies:
+  - esbuild
