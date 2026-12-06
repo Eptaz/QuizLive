@@ -1,0 +1,17 @@
+# Base PostgreSQL pour le développement local uniquement.
+# Les identifiants viennent du fichier .env à la racine (non versionné).
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - '5432:5432'
+    volumes:
+      - quizlive-db:/var/lib/postgresql
+
+volumes:
+  quizlive-db:
