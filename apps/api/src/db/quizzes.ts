@@ -1,13 +1,14 @@
 import { asc, count, desc, eq, inArray } from 'drizzle-orm';
 import {
   QuizInputSchema,
+  type LeaderboardEntry,
   type QuizData,
   type QuizDetail,
   type QuizInput,
   type QuizSummary,
 } from '@quizlive/shared';
 import type { Db } from './index';
-import { choices, questions, quizzes } from './schema';
+import { choices, gamePlayers, games, questions, quizzes } from './schema';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
@@ -116,4 +117,30 @@ export async function replaceQuiz(db: Db, id: number, input: QuizInput): Promise
 export async function deleteQuiz(db: Db, id: number): Promise<boolean> {
   const deleted = await db.delete(quizzes).where(eq(quizzes.id, id)).returning({ id: quizzes.id });
   return deleted.length > 0;
+}
+
+export async function saveGameResults(
+  db: Db,
+  game: { quizId: number; code: string; startedAt: Date; leaderboard: LeaderboardEntry[] },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(games)
+      .values({
+        quizId: game.quizId,
+        code: game.code,
+        startedAt: game.startedAt,
+        endedAt: new Date(),
+      })
+      .returning({ id: games.id });
+    if (game.leaderboard.length === 0) return;
+    await tx.insert(gamePlayers).values(
+      game.leaderboard.map((p, i) => ({
+        gameId: row!.id,
+        nickname: p.nickname,
+        finalScore: p.score,
+        rank: i + 1,
+      })),
+    );
+  });
 }
