@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+/*
+ * Identité visuelle : les quatre couleurs de réponse (A, B, C, D) sont la marque.
+ * Fond « craie » pour les écrans de gestion, fond « scène » cobalt pour le jeu en direct.
+ */
+@theme {
+  --font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #16163f;
+  --color-chalk: #f3f4fa;
+  --color-line: #d9dbea;
+  --color-muted: #5b5f86;
+  --color-stage: #2b2bd9;
+  --color-stage-deep: #1d1da8;
+
+  --color-choice-a: #ff4d3d;
+  --color-choice-b: #ffb800;
+  --color-choice-c: #12c79a;
+  --color-choice-d: #9b7bff;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-chalk);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  .on-stage :focus-visible {
+    outline-color: white;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* La seule animation d'ambiance : une tuile du code de partie qui « tombe » à l'arrivée. */
+@keyframes tile-drop {
+  from {
+    transform: translateY(-40%) rotate(-6deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@utility animate-tile {
+  animation: tile-drop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
