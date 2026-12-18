@@ -1,6 +1,8 @@
 import { createBrowserRouter } from 'react-router';
 import { Layout } from './components/Layout';
+import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PlayPage } from './pages/PlayPage';
 import { QuizEditorPage } from './pages/QuizEditorPage';
 import { QuizListPage } from './pages/QuizListPage';
 
@@ -9,6 +11,10 @@ import { QuizListPage } from './pages/QuizListPage';
  * et React Router choisit la page à afficher selon l'URL, sans recharger.
  */
 export const router = createBrowserRouter([
+  // Écrans de jeu : plein écran, fond « scène »
+  { path: '/', element: <HomePage /> },
+  { path: '/play', element: <PlayPage /> },
+
   // Écrans de gestion : en-tête commun, fond clair
   {
     element: <Layout />,
