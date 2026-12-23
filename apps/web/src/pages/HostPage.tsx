@@ -10,7 +10,9 @@ import { ChoiceTile } from '../components/ChoiceTile';
 import { Countdown } from '../components/Countdown';
 import { Stage } from '../components/Layout';
 import { Leaderboard } from '../components/Leaderboard';
+import { Podium } from '../components/Podium';
 import { unwrap, useSocket } from '../lib/socket';
+import { sounds, unlockAudio } from '../lib/sound';
 
 /**
  * Étapes de l'écran hôte. « board » (classement) est une étape locale :
@@ -54,6 +56,7 @@ export function HostPage() {
     socket.on('game:end', ({ leaderboard }) => {
       setLeaderboard(leaderboard);
       setStep('ended');
+      sounds.fanfare();
     });
     socket.on('disconnect', () => setStep((s) => (s === 'ended' ? s : 'closed')));
 
@@ -77,6 +80,7 @@ export function HostPage() {
   }, [socket, quizId]);
 
   async function send(event: 'host:start' | 'host:next') {
+    unlockAudio(); // un clic est nécessaire pour autoriser le son
     try {
       unwrap(await socket.emitWithAck(event));
     } catch (err) {
@@ -180,6 +184,7 @@ export function HostPage() {
                 endsAt={question.localEndsAt}
                 durationMs={question.timeLimitMs}
                 size={180}
+                onSecond={(s) => s > 0 && s <= 5 && sounds.tick()}
               />
             )}
           </div>
@@ -217,7 +222,7 @@ export function HostPage() {
                 ? 'Arrêter le chrono'
                 : question.index + 1 < question.total
                   ? 'Voir le classement'
-                  : 'Voir le classement final'}
+                  : 'Voir le podium'}
             </button>
           </div>
         </div>
@@ -241,10 +246,13 @@ export function HostPage() {
 
       {step === 'ended' && (
         <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-12">
-          <h1 className="text-5xl font-extrabold">Classement final</h1>
-          <div className="w-full max-w-xl">
-            <Leaderboard entries={leaderboard} limit={10} />
-          </div>
+          <h1 className="text-5xl font-extrabold">Podium</h1>
+          <Podium leaderboard={leaderboard} />
+          {leaderboard.length > 3 && (
+            <div className="w-full max-w-xl">
+              <Leaderboard entries={leaderboard.slice(3)} limit={7} />
+            </div>
+          )}
           <BackLink />
         </div>
       )}

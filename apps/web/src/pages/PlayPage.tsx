@@ -6,6 +6,7 @@ import { Countdown } from '../components/Countdown';
 import { Stage } from '../components/Layout';
 import { choiceStyle } from '../lib/choices';
 import { unwrap, useSocket } from '../lib/socket';
+import { sounds, unlockAudio } from '../lib/sound';
 
 type Step = 'join' | 'lobby' | 'question' | 'answered' | 'result' | 'ended' | 'closed';
 
@@ -63,6 +64,8 @@ export function PlayPage() {
       const correct = myChoiceRef.current === correctChoiceId;
       setMyResult({ ...mine, correct });
       setStep('result');
+      if (correct) sounds.correct();
+      else sounds.wrong();
     });
     socket.on('game:end', ({ leaderboard }) => {
       const mine = resultFor(leaderboard);
@@ -85,6 +88,7 @@ export function PlayPage() {
 
   async function join(e?: FormEvent) {
     e?.preventDefault();
+    unlockAudio();
     setJoining(true);
     setError(null);
     try {
