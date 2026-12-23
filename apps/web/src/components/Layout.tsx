@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { Logo } from './Logo';
 
@@ -21,6 +22,18 @@ export function Layout() {
       <main className="mx-auto max-w-4xl px-5 pb-32">
         <Outlet />
       </main>
+    </div>
+  );
+}
+
+/** Mise en page plein écran des écrans de jeu (fond « scène »). */
+export function Stage({ children }: { children: ReactNode }) {
+  return (
+    <div className="on-stage flex min-h-dvh flex-col bg-stage text-white">
+      <header className="flex items-center justify-between px-5 py-4 sm:px-8">
+        <Logo onStage />
+      </header>
+      <main className="flex flex-1 flex-col px-5 pb-8 sm:px-8">{children}</main>
     </div>
   );
 }
