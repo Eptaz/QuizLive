@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type DragEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CHOICES_PER_QUESTION, QuizInputSchema, type QuizDetail } from '@quizlive/shared';
@@ -6,7 +6,7 @@ import { api, queryKeys } from '../lib/api';
 import { choiceStyle } from '../lib/choices';
 
 interface DraftQuestion {
-  /** Identifiant local, seulement pour React (key). */
+  /** Identifiant local, seulement pour React (key) et le glisser-déposer. */
   key: string;
   text: string;
   timeLimitS: number;
@@ -72,6 +72,12 @@ function Editor({ quizId, initial }: { quizId: number | null; initial: Draft }) 
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<string[]>([]);
 
+  // Glisser-déposer HTML5 : on ne rend la carte « draggable » que si on attrape la poignée,
+  // sinon on ne pourrait plus sélectionner le texte des champs.
+  const [handleKey, setHandleKey] = useState<string | null>(null);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const [overKey, setOverKey] = useState<string | null>(null);
+
   const save = useMutation({
     mutationFn: (input: Parameters<typeof api.createQuiz>[0]) =>
       quizId ? api.updateQuiz(quizId, input) : api.createQuiz(input),
@@ -96,6 +102,16 @@ function Editor({ quizId, initial }: { quizId: number | null; initial: Draft }) 
       questions.splice(to, 0, moved!);
       return { ...d, questions };
     });
+
+  function onDrop(e: DragEvent, targetKey: string) {
+    e.preventDefault();
+    const fromKey = e.dataTransfer.getData('text/plain');
+    const from = draft.questions.findIndex((q) => q.key === fromKey);
+    const to = draft.questions.findIndex((q) => q.key === targetKey);
+    if (from !== -1 && to !== -1) moveQuestion(from, to);
+    setDraggingKey(null);
+    setOverKey(null);
+  }
 
   function submit() {
     const input = {
@@ -156,8 +172,40 @@ function Editor({ quizId, initial }: { quizId: number | null; initial: Draft }) 
 
       <ol className="mt-10 flex flex-col gap-5">
         {draft.questions.map((q, qi) => (
-          <li key={q.key} className="rounded-2xl border-2 border-line bg-white p-5">
+          <li
+            key={q.key}
+            draggable={handleKey === q.key}
+            onDragStart={(e) => {
+              e.dataTransfer.setData('text/plain', q.key);
+              e.dataTransfer.effectAllowed = 'move';
+              setDraggingKey(q.key);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault(); // autorise le dépôt sur cet élément
+              setOverKey(q.key);
+            }}
+            onDragLeave={() => setOverKey((k) => (k === q.key ? null : k))}
+            onDrop={(e) => onDrop(e, q.key)}
+            onDragEnd={() => {
+              setHandleKey(null);
+              setDraggingKey(null);
+              setOverKey(null);
+            }}
+            className={`rounded-2xl border-2 bg-white p-5 transition ${
+              overKey === q.key && draggingKey !== q.key ? 'border-stage' : 'border-line'
+            } ${draggingKey === q.key ? 'opacity-40' : ''}`}
+          >
             <div className="mb-4 flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="Glisser pour déplacer la question"
+                title="Glisser pour déplacer"
+                onPointerDown={() => setHandleKey(q.key)}
+                onPointerUp={() => setHandleKey(null)}
+                className="cursor-grab rounded-lg px-1.5 py-1 text-xl leading-none text-muted hover:bg-chalk active:cursor-grabbing"
+              >
+                ⠿
+              </button>
               <h2 className="flex-1 text-lg font-bold">Question {qi + 1}</h2>
               <button
                 type="button"
@@ -182,6 +230,7 @@ function Editor({ quizId, initial }: { quizId: number | null; initial: Draft }) 
                 onClick={() =>
                   setDraft((d) => ({ ...d, questions: d.questions.filter((x) => x.key !== q.key) }))
                 }
+                disabled={draft.questions.length === 1}
                 className="rounded-lg px-3 py-1 font-semibold text-muted hover:bg-chalk hover:text-choice-a disabled:opacity-30"
               >
                 Supprimer
